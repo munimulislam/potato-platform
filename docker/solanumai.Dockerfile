@@ -44,11 +44,11 @@ COPY packages/ packages/
 COPY apps/solanumai/ apps/solanumai/
 
 FROM source AS dev
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --package solanumai
+RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked uv sync --frozen --package solanumai
 ENTRYPOINT ["with-secrets"]
 
 FROM source AS prod
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --package solanumai
+RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked uv sync --frozen --no-dev --package solanumai
 RUN useradd --create-home --uid 1000 solanumai && chown -R solanumai:solanumai /app
 USER solanumai
 ENTRYPOINT ["with-secrets"]

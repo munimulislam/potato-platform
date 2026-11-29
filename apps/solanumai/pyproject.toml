@@ -24,8 +24,8 @@ dependencies = [
     "joblib>=1.4",
     "mlflow-skinny==3.18.0",   
     "shap==0.51.0",    
-    "scikit-learn",                
-    "xgboost",
+    "scikit-learn>=1.5",                
+    "xgboost-cpu>=2.1",
     "potato-core",
     "potato-ml",
     "potato-data-agent"

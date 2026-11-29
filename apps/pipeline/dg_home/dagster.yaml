@@ -17,6 +17,8 @@ concurrency:
       - key: "postgres"
         value: "trial"
         limit: 1
+      - key: "cpu_heavy"
+        limit: 1
 
 run_monitoring:
   enabled: true

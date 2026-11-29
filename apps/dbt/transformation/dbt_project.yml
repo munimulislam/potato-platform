@@ -23,7 +23,7 @@ seeds:
   transformation:
     +schema: reference
     +grants:
-        select: ['agent_ro', 'app']
+        select: ['agent_ro', 'app', 'ml_ro']
 
 models:
   transformation:
@@ -34,14 +34,14 @@ models:
     staging:
       +schema: staging
       +grants:
-        select: ['agent_ro', 'app']
+        select: ['agent_ro', 'app', 'ml_ro']
       +materialized: view
       stg_trials:
         +materialized: table
     
     intermediate:
       +grants:
-        select: ['agent_ro', 'app']
+        select: ['agent_ro', 'app', 'ml_ro']
       +schema: intermediate
       +materialized: view
       int_trials:

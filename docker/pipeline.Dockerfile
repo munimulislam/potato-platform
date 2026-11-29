@@ -38,15 +38,15 @@ COPY apps/pipeline/dg_home/dagster.yaml ${DAGSTER_HOME}/dagster.yaml
 COPY apps/pipeline/dg_home/workspace.yaml ${DAGSTER_HOME}/workspace.yaml
 
 FROM source AS dev
-RUN --mount=type=cache,target=/root/.cache/uv \
+RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked \
     uv sync --frozen --package potato_pipeline
 EXPOSE 3000
 ENTRYPOINT ["with-secrets"]
 CMD ["dagster", "dev", "-h", "0.0.0.0", "-p", "3000"]
 
 FROM source AS prod
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --package pipeline
+RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked \
+    uv sync --frozen --no-dev --package potato_pipeline
 
 EXPOSE 3000
 ENTRYPOINT ["with-secrets"]

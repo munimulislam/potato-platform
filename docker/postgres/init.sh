@@ -13,4 +13,5 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$DB_NAME" \
   -v app_user="$APP_USER"             -v app_pw="$(secret app-password)" \
   -v app_owner_user="$APP_OWNER_USER" -v app_owner_pw="$(secret app-owner-password)" \
   -v mlflow_user="$MLFLOW_USER"       -v mlflow_pw="$(secret mlflow-password)" \
+  -v ml_user="$ML_USER"               -v ml_pw="$(secret ml-password)" \
   -f /init/init.sql

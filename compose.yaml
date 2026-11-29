@@ -29,6 +29,7 @@ services:
       - app-password
       - app-owner-password
       - mlflow-password
+      - ml-password
     volumes:
       - pgdata:/var/lib/postgresql/data                                   
       - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro  
@@ -56,7 +57,7 @@ services:
         dbt deps && dbt parse
         && exec dagster code-server start -h 0.0.0.0 -p 4000
         -m potato_pipeline.definitions --location-name potato_pipeline
-    secrets: [dlt-password, dbt-password, dagster-password, agent-password]
+    secrets: [dlt-password, dbt-password, dagster-password, agent-password, ml-password]
     volumes:
       - ./data:/data
       - dagster_storage:/opt/dagster/dagster_home/storage
@@ -225,3 +226,5 @@ secrets:
     file: ./secrets/${APP_ENV}/session-secret
   app-login-password:
     file: ./secrets/${APP_ENV}/app-login-password
+  ml-password:
+    file: ./secrets/${APP_ENV}/ml-password

@@ -1,5 +1,5 @@
 [project]
-name = "potato-data-agent"
+name = "potato_data_agent"
 version = "0.1.0"
 description = "Data agent for the potato trials: answers questions with read-only SQL and REML/BLUP rankings"
 readme = "README.md"

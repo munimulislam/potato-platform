@@ -41,7 +41,8 @@ def build_frame(loaded: LoadedModel, data: dict) -> pd.DataFrame:
         if col in loaded.numeric:
             row[col] = float(value) if value not in (None, "") else np.nan
         else:
-            row[col] = value if value not in (None, "") else None
+            # training data stores categories lowercase ('ne', 'med'); the form sends 'NE'/'MED'
+            row[col] = str(value).strip().lower() if value not in (None, "") else np.nan
     return pd.DataFrame([row])[loaded.feature_order]
 
 
@@ -75,6 +76,8 @@ def predict_batch(loaded: LoadedModel, excel_bytes: bytes) -> bytes:
         raise MissingColumnsError(missing)
 
     X = df.reindex(columns=loaded.feature_order)
+    for col in loaded.categorical:  # same lowercase categories as the training data
+        X[col] = X[col].astype("string").str.strip().str.lower().astype(object).where(X[col].notna(), np.nan)
     for col in loaded.numeric:
         X[col] = pd.to_numeric(
             X[col], errors="coerce"

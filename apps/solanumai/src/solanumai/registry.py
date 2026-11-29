@@ -34,7 +34,7 @@ REGISTRY = {
         status="live",
         target_range=(0, 9),
         unit="/ 9",
-        registered_model="oa_xgb_prod",
+        registered_model="oa_prod",
     ),
 }
 

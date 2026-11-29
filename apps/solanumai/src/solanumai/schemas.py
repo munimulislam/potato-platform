@@ -35,9 +35,9 @@ class OAScoreInput(BaseModel):
     uniformity: Optional[float] = Field(
         None, ge=0, le=9, description="Uniformity (0–9)"
     )
-    yield_: Optional[float] = Field(
-        None, ge=0, alias="yield", description="Yield (t/ha)"
-    )
+    # yield_: Optional[float] = Field(
+    #     None, ge=0, alias="yield", description="Yield (t/ha)"
+    # )
     ffscab: Optional[float] = Field(None, ge=0, le=9, description="Scab (0–9)")
     ffdefects: Optional[float] = Field(None, ge=0, le=9, description="Defects (0–9)")
     ffhollowh: Optional[float] = Field(

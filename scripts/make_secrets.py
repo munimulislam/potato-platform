@@ -23,6 +23,7 @@ NAMES = [
     "mlflow-password",
     "session-secret",
     "app-login-password",
+    "ml-password",
 ]
 
 
