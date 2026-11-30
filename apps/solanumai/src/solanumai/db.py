@@ -1,3 +1,6 @@
+import logging
+
+import psycopg
 from fastapi import Request
 from psycopg.conninfo import make_conninfo
 from psycopg_pool import ConnectionPool
@@ -40,6 +43,29 @@ def create_read_only_db_pool(settings: Settings) -> ConnectionPool:
         read_only=True,
     )
     return ConnectionPool(conninfo=conninfo, min_size=1, max_size=3, open=False)
+
+
+def ensure_app_schema(settings: Settings, schema_sql: str) -> bool:
+    """Create the app tables if they are missing (idempotent).
+
+    Runs as app_owner, who owns schema `app`; the default privileges in
+    docker/postgres/init.sql give the app role access to the new tables.
+    Returns False (and logs) instead of raising, so the app still starts.
+    """
+    conninfo = _conninfo(
+        settings,
+        settings.app_owner_user,
+        settings.app_owner_password.get_secret_value(),
+    )
+    try:
+        with psycopg.connect(conninfo, autocommit=True) as conn:
+            conn.execute(schema_sql)
+        return True
+    except psycopg.Error:
+        logging.getLogger(__name__).exception(
+            "Could not create the app tables as %s", settings.app_owner_user
+        )
+        return False
 
 
 def get_conn(request: Request):

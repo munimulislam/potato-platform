@@ -21,11 +21,11 @@ from solanumai.auth import (
 )
 from solanumai.auth import router as auth_router
 from solanumai.contracts import ModelStatus
-from solanumai.db import create_db_pool, create_read_only_db_pool
+from solanumai.db import create_db_pool, create_read_only_db_pool, ensure_app_schema
 from solanumai.model_catalog import ModelCatalog, get_catalog
 from solanumai.routes import chat, explorer, pages, predict
 from solanumai.settings import get_settings
-from solanumai.store import ChatStore, PredictionStore
+from solanumai.store import SCHEMA_SQL, ChatStore, PredictionStore
 from solanumai.templating import templates
 
 logging.basicConfig(
@@ -38,6 +38,7 @@ log = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     settings = get_settings()
 
+    ensure_app_schema(settings, SCHEMA_SQL)
     app.state.db_pool = create_db_pool(settings)
     app.state.db_pool.open(wait=False)
     app.state.predictions = PredictionStore(app.state.db_pool)

@@ -20,4 +20,4 @@ transformation:
       password: "{{ env_var('DBT_PASSWORD') }}"
       schema: dbt
       threads: 8
-      sslmode: require
+      sslmode: "{{ env_var('DB_SSLMODE', 'prefer') }}"
