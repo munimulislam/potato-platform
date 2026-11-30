@@ -1,6 +1,6 @@
 """
 Usage:
-  DB_HOST=localhost DB_PORT=5433 DB_NAME=potato_dev \
+  DB_HOST=localhost DB_PORT=5432 DB_NAME=potato_dev \
   AGENT_USER=agent_ro AGENT_PASSWORD_FILE=secrets/dev/agent-password \
   LLM_MODEL=qwen3:4b LLM_BASE_URL=http://localhost:11434/v1 LLM_API_KEY=ollama \
   uv run --package potato-data-agent potato-data-agent

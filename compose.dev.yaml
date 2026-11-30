@@ -1,7 +1,7 @@
 services:
   postgres:
     ports:
-      - 5433:5432
+      - 127.0.0.1:5432:5432
 
   pipeline-core:
     volumes:
@@ -11,7 +11,7 @@ services:
 
   pipeline-webserver:
     ports:
-      - 3000:3000
+      - 127.0.0.1:3000:3000
 
   mlflow:
     ports: ["127.0.0.1:5000:5000"]
