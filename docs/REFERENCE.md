@@ -2,7 +2,6 @@
 
 Every container, setting, endpoint, asset and command. For the "why", see [DESIGN.md](DESIGN.md). For step-by-step use, see [MANUAL.md](MANUAL.md).
 
-Items marked **(verify)** were documented from memory of the code, not from the final file; check them against the repository before v1.0.0.
 
 ---
 
@@ -29,7 +28,7 @@ Start order: `postgres` healthy → `pipeline-core` healthy → webserver, daemo
 |---|---|---|---|
 | `pipeline.Dockerfile` | `python:3.12.10-slim-bookworm` + uv 0.13.7 | `base` → `source` → `dev` / `prod` | `uv sync --frozen --package potato_pipeline`; `dagster.yaml` and `workspace.yaml` copied to `DAGSTER_HOME`; entrypoint `with-secrets` |
 | `solanumai.Dockerfile` | `python:3.12.10-slim-bookworm` + uv 0.13.7 | `base` → `source` → `dev` / `prod` (user `solanumai`, uid 1000) | R 4.6.0 from the Posit `.deb` (Debian 12), packages statgenGxE, statgenSTA, lme4, jsonlite from Posit Package Manager binaries; `uv sync --frozen --package solanumai`; `RSCRIPT_PATH=/usr/local/bin/Rscript` |
-| `mlflow.Dockerfile` (verify) | Python slim | single | `mlflow==${MLFLOW_VERSION}`, `psycopg2` |
+| `mlflow.Dockerfile` | `python:3.12.10-slim-bookworm` | single | `mlflow==${MLFLOW_VERSION}`, `psycopg2-binary`; entrypoint `with-secrets` |
 
 Build arguments: `PYTHON_VERSION=3.12.10`, `DEBIAN_RELEASE=bookworm`, `UV_VERSION=0.13.7`, `R_VERSION=4.6.0`, `R_OS=debian-12` (SolanumAI), `MLFLOW_VERSION` (MLflow).
 
@@ -48,7 +47,7 @@ Fixed image environment (pipeline): `DAGSTER_HOME=/opt/dagster/dagster_home`, `D
 
 ### Secrets
 
-Files in `secrets/<env>/`, created by `scripts/make_secrets.py`, mounted at `/run/secrets/<name>`. `with-secrets` exports each as an environment variable (`agent-password` → `AGENT_PASSWORD`) before the main command starts (verify the exact naming rule in `docker/with-secrets.sh`).
+Files in `secrets/<env>/`, created by `scripts/make_secrets.py`, mounted at `/run/secrets/<name>`. `with-secrets` exports each as an environment variable before the main command starts: the file name without `.txt`, `-` replaced by `_`, upper case (`agent-password` → `AGENT_PASSWORD`). A variable that is already set is left alone. It ends with `exec "$@"`.
 
 | Secret | postgres | pipeline-core | webserver / daemon | mlflow | solanumai |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -73,7 +72,7 @@ One database (`potato_dev` / `potato`). Schemas and owners are created by `docke
 
 | Schema | Owner | Contents | Readers |
 |---|---|---|---|
-| `raw` | dlt | `valids`, quarantine table, dlt load tables | dbt |
+| `raw` | dlt | `valids` (rows that passed validation), `rejects` (rows that failed), dlt load tables | dbt |
 | `raw_staging` | dlt | dlt staging (merge) tables | |
 | `staging` | dbt | `stg_trials` | agent_ro, app, ml_ro |
 | `intermediate` | dbt | `int_trials`, `int_trait_plot_level`, `int_trait_experiment_level` | agent_ro, app, ml_ro |
@@ -113,7 +112,6 @@ Set in `.env.dev` / `.env.prod` unless marked *secret* (then it comes from a sec
 | `MLFLOW_VERSION` | `3.18.0` | MLflow server version; must equal the `mlflow`/`mlflow-skinny` version in `uv.lock` |
 | `OLLAMA_VERSION` | `0.40.18` | Ollama image tag |
 | `LLM_CONTEXT_LENGTH` | `8192` | Ollama container context window (`OLLAMA_CONTEXT_LENGTH`) |
-| `HOST_MLFLOW_PORT` | (prod: `5000`) | host port for MLflow in `compose.prod.yaml` (verify) |
 
 ### 3.2 Database
 
@@ -197,7 +195,8 @@ All routes need a signed-in session except `/health`, `/static/*` and the sign-i
 | GET | `/explorer` | explorer page |
 | GET | `/chat` | chat page |
 | GET | `/logout` | ends the session |
-| GET | `/login`, Microsoft callback | sign-in (verify paths in `auth.py`) |
+| GET, POST | `/login` | sign-in page; password sign-in (form fields `username`, `password`) |
+| GET | `/auth/microsoft`, `/auth/microsoft/callback` | Microsoft sign-in and its redirect URI |
 
 ### Predictions
 
@@ -211,13 +210,13 @@ All routes need a signed-in session except `/health`, `/static/*` and the sign-i
 
 OA input fields: `env_type` (`MED` \| `NE`, lower-cased before prediction), and optional numbers `tubersize`, `eveness`, `appearance`, `tubnumbers`, `eyedepth`, `uniformity`, `ffscab`, `ffdefects`, `ffhollowh`, `ff_irs` (0–9 for scores). The form must match the served model's feature list; see the note on `yield` in ROADMAP.
 
-### Explorer (verify parameter names against `contracts.py`)
+### Explorer
 
 | Method | Path | Query parameters | Returns |
 |---|---|---|---|
 | GET | `/api/explorer` | `env_type`, `year_from`, `year_to`, `location`, `variety`, `experiment`, `trait`, `page` (from 1), `format` = `json` \| `csv` | JSON page `{columns, rows, page, page_size: 50, has_next, options}` or a CSV of all matching rows |
 
-Unknown parameters are rejected (422); blank values mean "no filter"; `year_from` must not be after `year_to`. Text filters match "contains", case-insensitive. Options: environments, locations, min and max year.
+Unknown parameters are rejected (422); blank values mean "no filter"; `year_from` must not be after `year_to`. Text filters match "contains", case-insensitive. Options: environments, locations, min and max year, traits.
 
 ### Chat
 
@@ -239,12 +238,12 @@ Code location `potato_pipeline` (`-m potato_pipeline.definitions`, `load_from_de
 | Kind | Name | Details |
 |---|---|---|
 | asset | `trial_raw_data` (ingestion) | dlt load of incoming Excel files into `raw` |
-| job | `file_ingest` | runs the ingestion asset |
-| sensor | `incoming_file_sensor` | watches the incoming folder under `/data` (verify path and interval) |
+| job | `trial_ingest` | runs the ingestion asset for one file |
+| sensor | `incoming_file_sensor` | every 30 s: one run per `.xlsx`/`.xls` in `/data/incoming` (oldest first); running by default. Files move to `processing/<run>/`, then `archive/` or `failed/` (with `.error.txt`) |
 | assets | dbt models and seeds | `dbt build`; groups `dbt_staging`, `dbt_intermediate`, `dbt_reference`; automation: eager |
 | asset | `ml/oa/training_data` | eager after `int_trials`; metadata: `n_rows`, `n_varieties`, `year_min`, `year_max`, `data_hash`, `environments` |
 | checks | `enough_rows` (≥ 200), `enough_varieties` (≥ 50), `two_environments` | blocking |
-| asset | `ml/oa/model` | config `TrainConfig`: `model` (`auto`), `n_trials` (40), `register` (true); metadata: `rmse`, `rmse_se`, `rmse_ne`, `rmse_med`, `model`, `spearman_variety`, `registered_version`, `mlflow_run` link |
+| asset | `ml/oa/model` | config `TrainConfig`: `model` (`auto`: winner of the latest model selection), `n_trials` (40), `register` (true); metadata: `rmse`, `rmse_se`, `rmse_ne`, `rmse_med`, `model`, `spearman_variety`, `registered_version`, `mlflow_run` link |
 | check | `not_worse_than_champion` | WARN if RMSE > champion × 1.02 |
 | job | `train_oa_model` | `ml/oa/training_data` + `ml/oa/model`, tag `cpu_heavy` |
 | schedule | `weekly_oa_training` | `0 2 * * 0` Europe/Dublin, stopped by default |
@@ -298,9 +297,18 @@ uv run --package potato-ml --extra experiments python -m potato_ml.experiments.o
 | `env_transfer` | none | `oa/env_transfer` | A global model, B per-environment models, C train on one environment, test on the other |
 | `xai` | none | `oa/xai` | SHAP of `oa_prod@champion`; one-hot columns summed back; mean abs SHAP overall and per environment |
 
-### 6.4 Agent CLI (verify)
+### 6.4 Agent CLI
 
-`potato-data-agent` (entry point `potato_data_agent.cli:main`) asks the agent a question from the terminal with the same tools. Run `uv run --package potato_data_agent potato-data-agent --help` for its arguments.
+An interactive terminal chat with the same agent and tools, for testing prompts without the web app. No arguments; settings come from the environment:
+
+```bash
+DB_HOST=localhost DB_PORT=5432 DB_NAME=potato_dev \
+AGENT_USER=agent_ro AGENT_PASSWORD_FILE=secrets/dev/agent-password \
+LLM_MODEL=qwen3.5:4b LLM_BASE_URL=http://localhost:11434/v1 LLM_API_KEY=ollama \
+uv run --package potato-data-agent potato-data-agent
+```
+
+Commands inside: `/trace` (tool calls of the last answer), `/reset` (forget the conversation), `/exit`.
 
 ### 6.5 dbt and Dagster inside the container
 
@@ -311,7 +319,7 @@ $DC exec -w /app/apps/dbt/transformation pipeline-core with-secrets dbt seed    
 $DC exec -w /app/apps/dbt/transformation pipeline-core with-secrets dbt test --select int_trials
 ```
 
-`with-secrets` is needed with `exec` because `exec` skips the image entrypoint that turns secret files into variables (verify that the script ends with `exec "$@"`). In normal use, run dbt from the Dagster UI instead.
+`with-secrets` is needed with `exec` because `exec` skips the image entrypoint that turns secret files into variables (the script ends with `exec "$@"`). In normal use, run dbt from the Dagster UI instead.
 
 ### 6.6 just recipes
 
@@ -329,6 +337,7 @@ $DC exec -w /app/apps/dbt/transformation pipeline-core with-secrets dbt test --s
 | `train-prod [trials]` | tune (default 40 trials), train, register and promote the production OA model, then restart SolanumAI |
 | `xai` | SHAP importance of the served model |
 | `backup` | database dump + MLflow artifacts into `backups/<env>/` |
+| `restore DATE` | restore `db_DATE.dump` and `mlartifacts_DATE.tgz` from `backups/<env>/` into a new installation; refuses if the database volume exists |
 | `test`, `lint` | pytest, ruff |
 
 ---

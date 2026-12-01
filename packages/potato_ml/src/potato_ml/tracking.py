@@ -6,6 +6,9 @@ MLflow tracking params, the data fingerprint, metrics and the out-of-fold predic
 import math
 import os
 import subprocess
+import time
+import urllib.error
+import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -25,6 +28,23 @@ def client() -> mlflow.MlflowClient:
         raise RuntimeError("Set MLFLOW_TRACKING_URI")
     mlflow.set_tracking_uri(uri)
     return mlflow.MlflowClient()
+
+
+def wait_until_ready(timeout: float = 180, interval: float = 3) -> None:
+    """Wait until the MLflow server answers /health. On a fresh database its first start
+    runs migrations; a request sent before that is dropped, not answered."""
+    uri = os.environ.get("MLFLOW_TRACKING_URI", "")
+    if not uri.startswith("http"):
+        return  # a local file or database store: nothing to wait for
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            with urllib.request.urlopen(f"{uri.rstrip('/')}/health", timeout=5):
+                return
+        except (urllib.error.URLError, OSError) as e:
+            if time.monotonic() > deadline:
+                raise RuntimeError(f"MLflow at {uri} not ready after {timeout:.0f}s: {e}") from e
+            time.sleep(interval)
 
 
 def _git_sha() -> str:

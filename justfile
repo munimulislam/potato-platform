@@ -100,6 +100,18 @@ backup:
     MSYS_NO_PATHCONV=1 docker run --rm -v potato_mlflow_artifacts_{{env}}:/v:ro -v "$PWD/backups/{{env}}":/b debian:bookworm-slim tar czf /b/mlartifacts_$(date +%F).tgz -C /v .
     ls -lh backups/{{env}}
 
+# restore a backup into a NEW installation (MANUAL A8), e.g. just env=prod restore 2026-11-30
+restore date:
+    @if docker volume inspect potato_pgdata_{{env}} >/dev/null 2>&1; then echo "potato_pgdata_{{env}} already exists: restore is for a new installation (MANUAL A8, C4)"; exit 1; fi
+    @test -f backups/{{env}}/db_{{date}}.dump && test -f backups/{{env}}/mlartifacts_{{date}}.tgz || { echo "put db_{{date}}.dump and mlartifacts_{{date}}.tgz in backups/{{env}}/"; exit 1; }
+    {{dc}} create
+    {{dc}} start postgres
+    until {{dc}} logs postgres 2>&1 | grep -q "PostgreSQL init process complete"; do sleep 2; done; sleep 5
+    {{dc}} exec postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists /backups/db_{{date}}.dump'
+    MSYS_NO_PATHCONV=1 docker run --rm -v potato_mlflow_artifacts_{{env}}:/v -v "$PWD/backups/{{env}}":/b debian:bookworm-slim sh -c 'cd /v && tar xzf /b/mlartifacts_{{date}}.tgz'
+    {{dc}} up -d
+    {{dc}} ps
+
 # run the tests (host)
 test:
     uv run pytest

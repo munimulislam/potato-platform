@@ -101,6 +101,7 @@ def train(
     tags: dict[str, str] | None = None,
 ) -> TrainResult:
     task = data.task
+    tracking.wait_until_ready()  # a fresh MLflow drops requests until its migrations finish
     name, chosen_by = resolve_model(task, model)
     params: dict[str, Any] = {}  # the model's defaults, unless tuned below
 

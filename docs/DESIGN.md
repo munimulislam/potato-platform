@@ -146,6 +146,8 @@ train --model auto ──────┘──► tune (Optuna) ──► CV met
                          reads model_schema.json, checks it against the form
 ```
 
+**Handover.** A new installation starts from a backup of the development database and MLflow artifacts (MANUAL A8): trial data, dbt tables, the served model, every experiment and the Dagster history arrive in one restore, so nothing has to be loaded or trained before first use.
+
 Reproducibility: each production run stores the exact training data snapshot, its hash, the git commit, the parameters and the selection run it came from (`model.selected_by`).
 
 ## 6. SolanumAI web app

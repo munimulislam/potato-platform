@@ -64,12 +64,13 @@ The "before" column describes typical manual practice; replace it with the team'
 | SolanumAI | sign-in (password, Microsoft-ready), model pages, single and Excel batch prediction, SHAP explanations, feedback, monitoring tab, Explorer with filters, frozen columns and CSV export, chat with history, delete and tool trace |
 | Agent | tool-calling agent with `run_sql`, `describe_data`, `rank_varieties` (R statgenGxE), local LLM through Ollama (container or host), warm-up and retries |
 | Docs | README, manual, design, reference, this roadmap, yield feature analysis, slides |
+| Ready on first start | one restore command loads the handover backup: trial data, the served OA model, all experiments and history; predictions, Explorer and chat work at once |
+| Install tested | clean install from Git with production settings; the two problems it found (database SSL setting, app tables) are fixed |
 
 ### Not done yet (before production use)
 
 | Item | Why it matters | Effort |
 |---|---|---|
-| Fresh-clone test on a clean machine, following MANUAL.md word for word | proves someone else can install it | S (half a day) |
 | Wire `ms-client-secret` (in `make_secrets.py` or by hand, and in the `solanumai` secrets) | Microsoft sign-in cannot start without it | S |
 | Rotate every prod secret; never reuse values that were once in Git | old values are in Git history | S |
 | Nightly backup and one tested restore | data safety | S |
