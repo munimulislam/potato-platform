@@ -445,6 +445,7 @@ With `ENV` and `DC` set as in the conventions at the top:
 | restart one service | `$DC restart solanumai` | `just restart solanumai` |
 | apply a changed setting or secret | `$DC up -d --force-recreate solanumai` | `just recreate solanumai` |
 | stop everything, keep data | `$DC stop` | `just stop` |
+| fresh containers, keep data | `$DC down --remove-orphans` then `$DC up -d` | `just fresh` (prod: `just env=prod build` first after a code change) |
 | start again | `$DC up -d` | `just up` |
 
 > **Never run `docker compose down -v`.** `-v` deletes the volumes: the database, the MLflow models and the Dagster history. `down` without `-v` is safe.

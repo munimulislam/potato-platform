@@ -47,6 +47,13 @@ up-llm:
 stop:
     {{dc}} stop
 
+# remove containers and network; keeps ALL data volumes (never -v)
+down:
+    {{dc}} down --remove-orphans
+
+# fresh containers with the same data: down, then up (prod: run `just env=prod build` first after code changes)
+fresh: down up
+
 # status of every service
 ps:
     {{dc}} ps

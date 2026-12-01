@@ -1,0 +1,91 @@
+POTATO GxE PLATFORM - CHEATSHEET
+Run everything from Git Bash, in the repository folder:
+    cd ~/Documents/Dev/Teagasc/potato-platform
+Dev is the default. For prod add env=prod:   just env=prod <command>
+
+NEVER:  docker compose down -v  |  docker volume prune  |  docker system prune --volumes
+        (all three delete the data)
+
+---------------------------------------------------------------------
+URLS AND PASSWORDS
+---------------------------------------------------------------------
+SolanumAI   http://localhost:8000     password: cat secrets/dev/app-login-password
+Dagster     http://localhost:3000     no login
+MLflow      http://localhost:5000     no login (dev only)
+Postgres    localhost:5432            password: cat secrets/dev/<role>-password
+Model check http://localhost:8000/api/models/status
+API docs    http://localhost:8000/docs  (dev only)
+
+---------------------------------------------------------------------
+START / STOP
+---------------------------------------------------------------------
+ollama ps                     is the LLM running? (start Ollama from the tray if not)
+just up                       start everything
+just ps                       status: wait until all "healthy"
+just logs solanumai           follow a log (Ctrl+C to stop watching)
+just restart solanumai        restart one service (e.g. after promoting a model)
+just recreate solanumai       apply a changed .env setting or secret
+just stop                     stop everything, keep data
+just fresh                    fresh containers, same data (down + up)
+just build                    rebuild images (only after uv.lock / Dockerfile / dagster.yaml change)
+
+---------------------------------------------------------------------
+DATA
+---------------------------------------------------------------------
+Load a trial file:  copy the .xlsx into data/incoming/
+                    sensor checks every 30 s -> Dagster > Runs (job trial_ingest)
+                    success -> data/archive/   failure -> data/failed/ + .error.txt
+Rebuild dbt tables: Dagster > Assets > select all > Materialize selected
+                    or:  just dbt build
+dbt tests only:     just dbt test
+Reload seeds:       just dbt seed
+SQL shell:          just psql      (quit with \q)
+
+Useful SQL in just psql:
+  SELECT count(*) FROM intermediate.int_trials;
+  SELECT count(DISTINCT variety) FROM intermediate.int_trials;
+  SELECT env_type, count(*) FROM intermediate.int_trials GROUP BY 1;
+  SELECT location, count(DISTINCT experiment_name) FROM intermediate.int_trials GROUP BY 1 ORDER BY 2 DESC;
+  SELECT count(*) FROM raw.rejects;
+
+---------------------------------------------------------------------
+MODELS
+---------------------------------------------------------------------
+Retrain (Dagster):  Jobs > train_oa_model > Launchpad > Launch
+                    config: model: auto | n_trials: 40 (0 = defaults, faster) | register: true
+                    result: new version in MLflow "oa_prod" with alias @challenger
+Compare:            Dagster asset ml/oa/model metadata (RMSE, per region) or MLflow > oa/production
+Promote:            Jobs > promote_oa_model > config  version: "<n>"  > Launch
+                    then:  just restart solanumai
+Roll back:          promote the previous version number the same way
+
+Full experiments (host, dev only, about an hour):
+  just experiments            missing threshold, imputation, model selection, nested tuning
+  just train-prod             tune 40 trials, train, register, promote, restart app
+  just xai                    SHAP importance of the served model
+
+---------------------------------------------------------------------
+BACKUP / RESTORE
+---------------------------------------------------------------------
+just backup                   writes backups/dev/db_<date>.dump + mlartifacts_<date>.tgz
+                              (Postgres must be running: just up first)
+New installation from backup: put both files in backups/prod/, then
+                              just env=prod restore <date>      e.g. 2026-12-01
+                              (refuses if a database already exists)
+
+---------------------------------------------------------------------
+QUICK FIXES
+---------------------------------------------------------------------
+"service ... is not running"     -> just up
+Page looks broken after update   -> Ctrl+F5 in the browser
+No model card on home page       -> open /api/models/status; just restart solanumai
+Chat says it can't answer         -> ollama ps; start Ollama; wait 30 s (it retries)
+Chat very slow                   -> ollama ps: keep-alive "Forever"? first question is slower
+Password authentication failed   -> wrong secrets folder for this database (prod: run in the
+                                    folder that created the volumes)
+Port already allocated           -> another stack runs: just stop (dev) / just env=prod stop
+Something else                   -> just logs <service>, read the last red line
+
+
+
+If anything fails live: "Let me show you the recording." Play the backup video.

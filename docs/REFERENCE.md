@@ -331,6 +331,8 @@ $DC exec -w /app/apps/dbt/transformation pipeline-core with-secrets dbt test --s
 | `build` | build pipeline, mlflow, solanumai images one at a time |
 | `up` / `up-llm` | start (with the Ollama container) |
 | `stop`, `ps`, `logs SERVICE`, `restart SERVICE`, `recreate SERVICE` | everyday control |
+| `down` | remove containers and network; keeps all data volumes |
+| `fresh` | `down` then `up`: fresh containers, same data |
 | `dbt ARGS` | run dbt in the pipeline container |
 | `psql` | Postgres shell as `postgres` |
 | `experiments` | the four OA experiments in order |
